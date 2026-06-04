@@ -642,7 +642,19 @@
   function rnd(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
   function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
   function inr(n) { return '₹'+Math.round(n).toLocaleString('en-IN'); }
- 3), maxPrice: modal + rnd(25, 115) };
+
+  function generateMandiData(state, crop, radius) {
+    const mandis = shuffle(STATE_MANDIS[state]).slice(0, 7);
+    const cropInfo = BASE_PRICES[crop];
+    const base = cropInfo.base, v = cropInfo.volatile;
+    return mandis.map(name => {
+      const priceMod = 1 + (Math.random() * 2 - 1) * v;
+      const modal = Math.max(300, Math.round(base * priceMod));
+      const change = Math.round((Math.random() * 2 - 1) * base * 0.045);
+      const volume = rnd(40, 620);
+      const dist = rnd(10, parseInt(radius));
+      const arrivals = rnd(90, 2350);
+      return { name, modalPrice: modal, change, volume, dist, arrivals, minPrice: modal - rnd(20, 95), maxPrice: modal + rnd(25, 115) };
     }).sort((a,b)=>b.modalPrice - a.modalPrice);
   }
 
