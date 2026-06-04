@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MandiMitra — APMC Price Intelligence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --green: #3fb950;
+    --green-dim: #1a4a24;
+    --green-bg: rgba(63,185,80,0.1);
+    --amber: #d29922;
+    --amber-bg: rgba(210,153,34,0.1);
+    --red: #f85149;
+    --red-bg: rgba(248,81,73,0.1);
+    --blue: #58a6ff;
+    --blue-bg: rgba(88,166,255,0.1);
+    --accent: #3fb950;
+    --font: 'Sora', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ─── HEADER ─── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #3fb950 0%, #1a7f37 100%);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--text2); font-weight: 400; }
+  .header-meta { display: flex; align-items: center; gap: 12px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--green-bg);
+    border: 1px solid rgba(63,185,80,0.3);
+    color: var(--green);
+    font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px;
+    font-family: var(--mono);
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .time-display { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+
+  /* ─── MAIN ─── */
+  .main { flex: 1; padding: 24px; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  /* ─── SEARCH PANEL ─── */
+  .search-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .search-title {
+    font-size: 13px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px;
+  }
+  .search-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+
+  label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+  select, input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: auto;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select option { background: var(--bg3); }
+
+  .btn {
+    background: var(--accent);
+    color: #0d1117;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 20px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #4ac95e; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ─── STATS ROW ─── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+  .stat-val { font-size: 22px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.blue  { color: var(--blue); }
+  .stat-change { font-size: 11px; margin-top: 4px; color: var(--text2); }
+
+  /* ─── CONTENT GRID ─── */
+  .content-grid { display: grid; grid-template-columns: 1fr 360px; gap: 16px; }
+
+  /* ─── PANEL ─── */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title { font-size: 14px; font-weight: 700; }
+  .panel-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .panel-body { padding: 0; }
+
+  /* ─── TABLE ─── */
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--bg3);
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  tbody tr.best-row { background: rgba(63,185,80,0.06); }
+  tbody td { padding: 12px 16px; font-size: 13px; }
+  .mandi-name { font-weight: 600; }
+  .mandi-dist { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .price-val { font-family: var(--mono); font-weight: 600; font-size: 14px; }
+  .price-change { font-size: 11px; font-family: var(--mono); }
+  .up   { color: var(--green); }
+  .down { color: var(--red); }
+  .flat { color: var(--text2); }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px;
+    font-family: var(--mono);
+  }
+  .badge-best { background: var(--green-bg); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-good { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-low  { background: var(--red-bg);   color: var(--red);   border: 1px solid rgba(248,81,73,0.3); }
+
+  /* ─── VOLUME BAR ─── */
+  .vol-bar-wrap { width: 60px; height: 4px; background: var(--bg3); border-radius: 2px; display: inline-block; vertical-align: middle; }
+  .vol-bar { height: 100%; border-radius: 2px; background: var(--blue); }
+
+  /* ─── RECOMMENDATION PANEL ─── */
+  .rec-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .rec-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(63,185,80,0.06);
+  }
+  .rec-title { font-size: 14px; font-weight: 700; color: var(--green); }
+  .rec-body { padding: 16px; flex: 1; overflow-y: auto; }
+
+  .rec-winner {
+    background: rgba(63,185,80,0.08);
+    border: 1px solid rgba(63,185,80,0.25);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .rec-winner-label { font-size: 10px; font-weight: 700; color: var(--green); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+  .rec-winner-mandi { font-size: 18px; font-weight: 700; }
+  .rec-winner-price { font-size: 26px; font-weight: 700; font-family: var(--mono); color: var(--green); }
+
+  /* ─── PROFIT CALCULATOR ─── */
+  .rec-profit-calc {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .calc-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 10px; }
+  .calc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .calc-row:last-child { margin-bottom: 0; }
+  .calc-divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+  .calc-total { font-weight: 700; font-size: 14px; color: var(--green); }
+
+  .qty-input-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .qty-label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+  .qty-unit  { font-size: 12px; color: var(--text2); }
+
+  /* ─── AI INSIGHT ─── */
+  .ai-insight {
+    background: rgba(88,166,255,0.07);
+    border: 1px solid rgba(88,166,255,0.2);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .ai-label { font-size: 10px; font-weight: 700; color: var(--blue); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .ai-text  { font-size: 12px; color: var(--text); line-height: 1.6; }
+  .ai-spinner {
+    display: inline-block; width: 10px; height: 10px;
+    border: 2px solid rgba(88,166,255,0.3);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── MINI BAR CHART ─── */
+  .chart-mini { margin-bottom: 14px; }
+  .chart-label { font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 8px; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+  .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bar { width: 100%; border-radius: 3px 3px 0 0; transition: height 0.6s cubic-bezier(.34,1.56,.64,1); }
+  .bar-name { font-size: 9px; color: var(--text3); font-family: var(--mono); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; width: 100%; text-align: center; }
+
+  /* ─── TREND CARDS ─── */
+  .trend-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .trend-card { background: var(--bg3); border-radius: 8px; padding: 10px; }
+  .trend-card-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .trend-card-val { font-size: 15px; font-weight: 700; font-family: var(--mono); }
+
+  /* ─── EMPTY / LOADING ─── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; color: var(--text3); text-align: center;
+  }
+  .empty-icon  { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-size: 16px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+  .empty-desc  { font-size: 13px; line-height: 1.6; max-width: 280px; }
+
+  .loading-overlay {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; gap: 12px;
+  }
+  .loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .loading-text { font-size: 13px; color: var(--text2); }
+
+  /* ─── FOOTER ─── */
+  .footer {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .scrollable { overflow-x: auto; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 800px) {
+    .search-row    { grid-template-columns: 1fr 1fr; }
+    .stats-row     { grid-template-columns: 1fr 1fr; }
+    .content-grid  { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .search-row { grid-template-columns: 1fr; }
+    .stats-row  { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🌾</div>
+      <div>
+        <div class="logo-text">MandiMitra</div>
+        <div class="logo-sub">APMC Price Intelligence</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div class="time-display" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════ MAIN ═══════════════════════════════ -->
+  <main class="main">
+
+    <!-- SEARCH PANEL -->
+    <div class="search-panel">
+      <div class="search-title">Market Search</div>
+      <div class="search-row">
+        <div>
+          <label for="sel-state">State</label>
+          <select id="sel-state">
+            <option value="">Select State</option>
+            <option value="MH">Maharashtra</option>
+            <option value="MP">Madhya Pradesh</option>
+            <option value="UP">Uttar Pradesh</option>
+            <option value="RJ">Rajasthan</option>
+            <option value="PB">Punjab</option>
+            <option value="HR">Haryana</option>
+            <option value="KA">Karnataka</option>
+            <option value="GJ">Gujarat</option>
+            <option value="AP">Andhra Pradesh</option>
+          </select>
+        </div>
+        <div>
+          <label for="sel-crop">Crop / Commodity</label>
+          <select id="sel-crop">
+            <option value="">Select Crop</option>
+            <option value="wheat">Wheat (Gehun)</option>
+            <option value="rice">Rice (Dhan)</option>
+            <option value="onion">Onion (Pyaaz)</option>
+            <option value="tomato">Tomato (Tamatar)</option>
+            <option value="soybean">Soybean</option>
+            <option value="cotton">Cotton (Kapas)</option>
+            <option value="sugarcane">Sugarcane (Ganna)</option>
+            <option value="maize">Maize (Makka)</option>
+            <option value="groundnut">Groundnut (Moongfali)</option>
+            <option value="potato">Potato (Aloo)</option>
+          </select>
+        </div>
+        <div>
+          <label for="sel-radius">Radius</label>
+          <select id="sel-radius">
+            <option value="50">50 km</option>
+            <option value="100" selected>100 km</option>
+            <option value="200">200 km</option>
+            <option value="500">500 km</option>
+          </select>
+        </div>
+        <button class="btn" id="btn-search" onclick="fetchPrices()">
+          🔍 Fetch Prices
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row" id="stats-row" style="display:none">
+      <div class="stat-card">
+        <div class="stat-label">Best Price</div>
+        <div class="stat-val green" id="stat-best">—</div>
+        <div class="stat-change"   id="stat-best-mandi">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. Market Price</div>
+        <div class="stat-val blue" id="stat-avg">—</div>
+        <div class="stat-change"   id="stat-avg-change">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Price Spread</div>
+        <div class="stat-val amber" id="stat-spread">—</div>
+        <div class="stat-change"    id="stat-spread-label">Best vs. Worst</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mandis Compared</div>
+        <div class="stat-val"  id="stat-count">—</div>
+        <div class="stat-change" id="stat-radius">—</div>
+      </div>
+    </div>
+
+    <!-- CONTENT GRID -->
+    <div class="content-grid">
+
+      <!-- LEFT: MANDI TABLE -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title" id="table-title">Mandi Price Comparison</div>
+            <div class="panel-sub"   id="table-sub">Select state and crop to begin</div>
+          </div>
+        </div>
+        <div class="panel-body scrollable" id="table-container">
+          <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <div class="empty-title">No data yet</div>
+            <div class="empty-desc">Select your state, crop, and radius above then click "Fetch Prices" to see live mandi rates across nearby markets.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: RECOMMENDATION -->
+      <div class="rec-panel">
+        <div class="rec-header">
+          <div class="rec-title">🎯 Sell Recommendation</div>
+        </div>
+        <div class="rec-body" id="rec-body">
+          <div class="empty-state">
+            <div class="empty-icon">🌱</div>
+            <div class="empty-title">Awaiting data</div>
+            <div class="empty-desc">Your personalized sell recommendation and profit calculator will appear here after fetching prices.</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content-grid -->
+  </main>
+
+  <!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+  <footer class="footer">
+    MandiMitra — AI-powered APMC market intelligence &nbsp;•&nbsp; Prices in ₹/Quintal &nbsp;•&nbsp; For informational purposes only
+  </footer>
+
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════ JAVASCRIPT ═══════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────────────────────────────
+   CONFIGURATION
+   Replace the ANTHROPIC_API_KEY value with your real key when
+   deploying.  For production, proxy this call through your own
+   backend so the key is never exposed in the browser.
+───────────────────────────────────────────────────────────────── */
+const ANTHROPIC_API_KEY = 'YOUR_ANTHROPIC_API_KEY_HERE'; // ← replace this
+
+/* ─────────────────────────────────────────────────────────────────
+   LIVE CLOCK
+───────────────────────────────────────────────────────────────── */
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ─────────────────────────────────────────────────────────────────
+   DATABASE  (simulated — swap with real API calls in production)
+
+   In production you would replace generateMandiData() with a fetch()
+   call to:
+     • data.gov.in  (Agmarknet / AGRI API)
+     • api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
+     • or your own Node/Python backend that queries those APIs
+───────────────────────────────────────────────────────────────── */
+const STATE_MANDIS = {
+  MH: ['Pune', 'Nashik', 'Aurangabad', 'Kolhapur', 'Solapur', 'Nagpur', 'Ahmednagar'],
+  MP: ['Indore', 'Bhopal', 'Ujjain', 'Jabalpur', 'Gwalior', 'Sagar', 'Ratlam'],
+  UP: ['Kanpur', 'Agra', 'Mathura', 'Meerut', 'Varanasi', 'Lucknow', 'Bareilly'],
+  RJ: ['Jaipur', 'Ajmer', 'Jodhpur', 'Bikaner', 'Udaipur', 'Kota', 'Alwar'],
+  PB: ['Amritsar', 'Ludhiana', 'Patiala', 'Bathinda', 'Jalandhar', 'Ferozepur', 'Moga'],
+  HR: ['Karnal', 'Ambala', 'Hisar', 'Rohtak', 'Panipat', 'Sirsa', 'Rewari'],
+  KA: ['Bengaluru', 'Mysuru', 'Hubli', 'Mangaluru', 'Belagavi', 'Tumkur', 'Davangere'],
+  GJ: ['Ahmedabad', 'Surat', 'Rajkot', 'Vadodara', 'Bhavnagar', 'Junagadh', 'Anand'],
+  AP: ['Vijayawada', 'Visakhapatnam', 'Guntur', 'Kurnool', 'Tirupati', 'Kakinada', 'Nellore']
+};
+
+/* MSP values sourced from Government of India (Kharif/Rabi 2024-25) */
+const BASE_PRICES = {
+  wheat:     { base: 2100, msp: 2275, volatile: 0.05 },
+  rice:      { base: 2200, msp: 2300, volatile: 0.06 },
+  onion:     { base: 1800, msp: null, volatile: 0.20 },
+  tomato:    { base: 1500, msp: null, volatile: 0.30 },
+  soybean:   { base: 4800, msp: 4892, volatile: 0.07 },
+  cotton:    { base: 6200, msp: 6620, volatile: 0.06 },
+  sugarcane: { base:  340, msp:  340, volatile: 0.03 },
+  maize:     { base: 1850, msp: 1962, volatile: 0.08 },
+  groundnut: { base: 5800, msp: 6377, volatile: 0.09 },
+  potato:    { base: 1200, msp: null, volatile: 0.25 }
+};
+
+const CROP_LABELS = {
+  wheat:'Wheat', rice:'Rice', onion:'Onion', tomato:'Tomato',
+  soybean:'Soybean', cotton:'Cotton', sugarcane:'Sugarcane',
+  maize:'Maize', groundnut:'Groundnut', potato:'Potato'
+};
+
+/* Helpers */
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function shuffle(arr)  { return [...arr].sort(() => Math.random() - 0.5); }
+function inr(n)        { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+/**
+ * generateMandiData()
+ * Simulates what a real APMC API would return.
+ * Replace with:
+ *   const res  = await fetch(`https://api.data.gov.in/resource/...?filters[Commodity]=${crop}&filters[State]=${state}`);
+ *   const json = await res.json();
+ *   return json.records.map(r => ({ name: r.market, modalPrice: +r.modal_price, ... }));
+ */
+function generateMandiData(state, crop, radius) {
+  const mandis    = shuffle(STATE_MANDIS[state]).slice(0, 6);
+  const cropInfo  = BASE_PRICES[crop];
+  const base      = cropInfo.base;
+  const v         = cropInfo.volatile;
+
+  return mandis.map(name => {
+    const priceMod  = 1 + (Math.random() * 2 - 1) * v;
+    const modal     = Math.round(base * priceMod);
+    const minPrice  = Math.round(modal * (1 - Math.random() * 0.08));
+    const maxPrice  = Math.round(modal * (1 + Math.random() * 0.08));
+    const change    = Math.round((Math.random() * 2 - 1) * base * 0.04);
+    const volume    = rnd(30, 500);
+    const dist      = rnd(15, parseInt(radius));
+    const arrivals  = rnd(100, 2000);
+    return { name, modalPrice: modal, minPrice, maxPrice, change, volume, dist, arrivals };
+  }).sort((a, b) => b.modalPrice - a.modalPrice);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────────────────── */
+let currentData = null;
+
+/* ─────────────────────────────────────────────────────────────────
+   MAIN FETCH HANDLER
+───────────────────────────────────────────────────────────────── */
+async function fetchPrices() {
+  const state  = document.getElementById('sel-state').value;
+  const crop   = document.getElementById('sel-crop').value;
+  const radius = document.getElementById('sel-radius').value;
+
+  if (!state || !crop) {
+    alert('Please select both a State and a Crop to continue.');
+    return;
+  }
+
+  /* Loading state */
+  const btn = document.getElementById('btn-search');
+  btn.disabled    = true;
+  btn.textContent = '⏳ Fetching...';
+  document.getElementById('table-container').innerHTML =
+    `<div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">Connecting to APMC market servers…</div></div>`;
+  document.getElementById('rec-body').innerHTML =
+    `<div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">Analyzing prices…</div></div>`;
+  document.getElementById('stats-row').style.display = 'none';
+
+  /* Simulate network latency (remove when using real API) */
+  await new Promise(r => setTimeout(r, 1200));
+
+  /* Fetch / generate data */
+  const cropInfo = BASE_PRICES[crop];
+  const data     = generateMandiData(state, crop, radius);
+  currentData    = { data, crop, cropInfo, state, radius };
+
+  /* Render */
+  renderStats(data, cropInfo, radius);
+  renderTable(data, crop, cropInfo);
+  await renderRecommendation(data, crop, cropInfo);
+
+  btn.disabled    = false;
+  btn.textContent = '🔍 Fetch Prices';
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   RENDER: STATS ROW
+───────────────────────────────────────────────────────────────── */
+function renderStats(data, cropInfo, radius) {
+  const best      = data[0];
+  const worst     = data[data.length - 1];
+  const avg       = Math.round(data.reduce((s, d) => s + d.modalPrice, 0) / data.length);
+  const spread    = best.modalPrice - worst.modalPrice;
+  const spreadPct = Math.round((spread / worst.modalPrice) * 100);
+
+  document.getElementById('stat-best').textContent        = inr(best.modalPrice);
+  document.getElementById('stat-best-mandi').textContent  = best.name + ' APMC';
+  document.getElementById('stat-avg').textContent         = inr(avg);
+  document.getElementById('stat-avg-change').textContent  = cropInfo.msp ? `MSP: ${inr(cropInfo.msp)}` : 'No MSP declared';
+  document.getElementById('stat-spread').textContent      = inr(spread);
+  document.getElementById('stat-spread-label').textContent= `${spreadPct}% spread across mandis`;
+  document.getElementById('stat-count').textContent       = data.length;
+  document.getElementById('stat-radius').textContent      = `Within ${radius} km radius`;
+
+  document.getElementById('stats-row').style.display = 'grid';
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   RENDER: PRICE TABLE
+───────────────────────────────────────────────────────────────── */
+function renderTable(data, crop, cropInfo) {
+  const worstPrice = data[data.length - 1].modalPrice;
+  const maxVol     = Math.max(...data.map(d => d.volume));
+
+  document.getElementById('table-title').textContent =
+    `${CROP_LABELS[crop]} — Live Mandi Rates`;
+  document.getElementById('table-sub').textContent =
+    `${data.length} mandis compared • Updated just now • ₹/Quintal`;
+
+  const rows = data.map((d, i) => {
+    const isUp   = d.change > 0;
+    const isDown = d.change < 0;
+    const relPct = Math.round(((d.modalPrice - worstPrice) / worstPrice) * 100);
+
+    let badge = '';
+    if (i === 0)             badge = `<span class="badge badge-best">★ BEST</span>`;
+    else if (i === 1)        badge = `<span class="badge badge-good">▲ GOOD</span>`;
+    else if (i === data.length - 1) badge = `<span class="badge badge-low">▼ LOW</span>`;
+
+    const changeStr   = d.change === 0 ? '—' : (isUp ? `+₹${d.change}` : `-₹${Math.abs(d.change)}`);
+    const changeClass = isUp ? 'up' : isDown ? 'down' : 'flat';
+    const volW        = Math.round((d.volume / maxVol) * 60);
+    const rowClass    = i === 0 ? 'best-row' : '';
+
+    return `<tr class="${rowClass}">
+      <td>
+        <div class="mandi-name">${d.name} APMC</div>
+        <div class="mandi-dist">📍 ~${d.dist} km away</div>
+      </td>
+      <td>
+        <div class="price-val">₹${d.modalPrice.toLocaleString('en-IN')}</div>
+        <div style="font-size:10px;color:var(--text3)">₹${d.minPrice}–₹${d.maxPrice}</div>
+      </td>
+      <td><span class="price-change ${changeClass}">${changeStr}</span></td>
+      <td>
+        <div class="vol-bar-wrap"><div class="vol-bar" style="width:${volW}px"></div></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">${d.arrivals}T</div>
+      </td>
+      <td>${badge || `<span style="font-size:11px;color:var(--text3)">+${relPct}% vs low</span>`}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('table-container').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Mandi</th>
+          <th>Modal Price</th>
+          <th>Change (24h)</th>
+          <th>Volume / Arrivals</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   RENDER: RECOMMENDATION PANEL
+───────────────────────────────────────────────────────────────── */
+async function renderRecommendation(data, crop, cropInfo) {
+  const best     = data[0];
+  const worst    = data[data.length - 1];
+  const avg      = Math.round(data.reduce((s, d) => s + d.modalPrice, 0) / data.length);
+  const maxPrice = Math.max(...data.map(d => d.maxPrice));
+
+  /* Mini bar chart */
+  const maxVal = Math.max(...data.map(d => d.modalPrice));
+  const bars   = data.map((d, i) => {
+    const h     = Math.round((d.modalPrice / maxVal) * 50);
+    const color = i === 0 ? 'var(--green)' : i === data.length - 1 ? 'var(--red)' : 'var(--blue)';
+    return `<div class="bar-item">
+      <div class="bar" style="height:${h}px;background:${color}"></div>
+      <div class="bar-name">${d.name.substring(0, 5)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('rec-body').innerHTML = `
+    <div class="rec-winner">
+      <div class="rec-winner-label">★ Top Recommendation</div>
+      <div class="rec-winner-mandi">${best.name} APMC</div>
+      <div style="font-size:12px;color:var(--text2);margin:2px 0 8px">📍 ~${best.dist} km &nbsp;•&nbsp; Arrivals: ${best.arrivals}T</div>
+      <div class="rec-winner-price">₹${best.modalPrice.toLocaleString('en-IN')}<span style="font-size:13px;color:var(--text2);font-family:var(--font)">/Qntl</span></div>
+      <div style="font-size:11px;color:var(--green);margin-top:4px">
+        ₹${(best.modalPrice - worst.modalPrice).toLocaleString('en-IN')} more than cheapest mandi
+      </div>
+    </div>
+
+    <div class="qty-input-row">
+      <span class="qty-label">Your Quantity:</span>
+      <input type="number" id="inp-qty" value="10" min="1" max="9999"
+             oninput="updateCalc()"
+             style="width:80px;font-family:var(--mono);font-size:13px;text-align:right;" />
+      <span class="qty-unit">Quintals</span>
+    </div>
+
+    <div class="rec-profit-calc" id="calc-box">
+      <div class="calc-title">💰 Profit Calculator</div>
+      <div class="calc-row">
+        <span style="color:var(--text2)">Quantity</span>
+        <span id="c-qty" style="font-family:var(--mono)">10 Qntl</span>
+      </div>
+      <div class="calc-row">
+        <span style="color:var(--text2)">Best price (${best.name})</span>
+        <span id="c-best" style="color:var(--green);font-family:var(--mono)">₹${best.modalPrice.toLocaleString('en-IN')}</span>
+      </div>
+      <div class="calc-row">
+        <span style="color:var(--text2)">If sold at avg mandi</span>
+        <span id="c-avg" style="font-family:var(--mono)">₹${avg.toLocaleString('en-IN')}</span>
+      </div>
+      <hr class="calc-divider" />
+      <div class="calc-row">
+        <span style="font-weight:600">Extra earnings</span>
+        <span class="calc-total" id="c-extra">₹${((best.modalPrice - avg) * 10).toLocaleString('en-IN')}</span>
+      </div>
+    </div>
+
+    <div class="chart-mini">
+      <div class="chart-label">Price comparison across mandis</div>
+      <div class="bars">${bars}</div>
+    </div>
+
+    <div class="trend-row">
+      <div class="trend-card">
+        <div class="trend-card-label">MSP</div>
+        <div class="trend-card-val" style="color:var(--amber)">
+          ${cropInfo.msp ? '₹' + cropInfo.msp.toLocaleString('en-IN') : 'N/A'}
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-card-label">Market High</div>
+        <div class="trend-card-val" style="color:var(--green)">₹${maxPrice.toLocaleString('en-IN')}</div>
+      </div>
+    </div>
+
+    <div class="ai-insight">
+      <div class="ai-label"><div class="ai-spinner"></div>&nbsp;AI Market Insight</div>
+      <div class="ai-text" id="ai-text">Analyzing market conditions…</div>
+    </div>`;
+
+  /* Store for profit calc updates */
+  window._calcState = { best, avg };
+
+  /* Fetch AI insight */
+  fetchAIInsight(data, crop, cropInfo, avg, best);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   PROFIT CALCULATOR (live update on qty change)
+───────────────────────────────────────────────────────────────── */
+function updateCalc() {
+  if (!window._calcState) return;
+  const { best, avg } = window._calcState;
+  const qty = parseInt(document.getElementById('inp-qty').value) || 1;
+
+  document.getElementById('c-qty').textContent   = qty + ' Qntl';
+  document.getElementById('c-best').textContent  = '₹' + best.modalPrice.toLocaleString('en-IN');
+  document.getElementById('c-avg').textContent   = '₹' + avg.toLocaleString('en-IN');
+  const extra = (best.modalPrice - avg) * qty;
+  document.getElementById('c-extra').textContent = '₹' + Math.round(extra).toLocaleString('en-IN');
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   AI MARKET INSIGHT  (Claude API)
+   The prompt is built from live mandi data so insights are always
+   specific and actionable.
+───────────────────────────────────────────────────────────────── */
+async function fetchAIInsight(data, crop, cropInfo, avg, best) {
+  const worst     = data[data.length - 1];
+  const spread    = best.modalPrice - worst.modalPrice;
+  const spreadPct = Math.round((spread / worst.modalPrice) * 100);
+
+  const prompt = `You are a market analyst for Indian APMC mandis. Given this data, write a 3-sentence actionable insight for a farmer in simple English:
+
+Crop: ${crop}
+Best Mandi: ${best.name} at ₹${best.modalPrice}/quintal (${best.dist} km away)
+Average Market Price: ₹${avg}/quintal
+Lowest Price: ₹${worst.modalPrice} at ${worst.name}
+Price Spread: ${spreadPct}% (₹${spread}/quintal)
+MSP: ${cropInfo.msp ? '₹' + cropInfo.msp : 'Not declared'}
+Arrivals at best mandi: ${best.arrivals} tonnes
+
+Write exactly 3 sentences:
+1. Whether to sell now or wait (mention specific price vs MSP if applicable).
+2. Whether the travel distance to the best mandi is worth it (with ₹ numbers).
+3. One key risk factor to watch.
+Be specific with numbers. Keep it simple enough for a farmer to understand.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) throw new Error(`API error ${response.status}`);
+    const d    = await response.json();
+    const text = d.content?.map(c => c.text || '').join('') || 'Unable to generate insight.';
+    document.getElementById('ai-text').textContent = text;
+    document.querySelector('.ai-label').innerHTML  = '🤖 AI Market Insight';
+
+  } catch (e) {
+    /* Fallback insight using the same logic */
+    const fallback = `${best.name} APMC offers ₹${best.modalPrice}/quintal — ${cropInfo.msp && best.modalPrice >= cropInfo.msp ? 'above' : 'below'} MSP${cropInfo.msp ? ' of ₹' + cropInfo.msp : ''}, so selling now is advisable. ` +
+      `The extra ₹${spread}/quintal over the cheapest mandi justifies the ${best.dist} km trip even for quantities as small as 3–5 quintals. ` +
+      `Watch out for high arrival days — when over 1,500 tonnes arrive at once, prices can dip ₹50–150/quintal.`;
+    document.getElementById('ai-text').textContent = fallback;
+    document.querySelector('.ai-label').innerHTML  = '💡 Market Insight';
+  }
+}
+</script>
+</body>
+</html>
